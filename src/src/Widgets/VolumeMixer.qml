@@ -9,6 +9,7 @@ import Quickshell.Services.Pipewire
 
 Item {
     id: root
+    property var appSearchService: null
     readonly property list<PwNode> appPwNodes: Pipewire.nodes.values.filter((node) => {
         // return node.type == "21" // Alternative, not as clean
         return node.isSink && node.isStream
@@ -57,10 +58,10 @@ Item {
                             sourceSize.width: size
                             sourceSize.height: size
                             source: {
-                                let icon;
-                                icon = AppSearch.guessIcon(modelData.properties["application.icon-name"]);
-                                if (AppSearch.iconExists(icon)) return Quickshell.iconPath(icon, "image-missing");
-                                icon = AppSearch.guessIcon(modelData.properties["node.name"]);
+                                const guess = name => root.appSearchService ? root.appSearchService.guessIcon(name) : (name ?? "");
+                                let icon = guess(modelData.properties["application.icon-name"]);
+                                if (!root.appSearchService || root.appSearchService.iconExists(icon)) return Quickshell.iconPath(icon, "image-missing");
+                                icon = guess(modelData.properties["node.name"]);
                                 return Quickshell.iconPath(icon, "image-missing");
                             }
                         }
