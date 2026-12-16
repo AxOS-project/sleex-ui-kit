@@ -14,8 +14,9 @@ IconImage {
     property string displayText
 
     property real size: 32
-    property string faviconDownloadPath: `file:///${StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)}/sleex/media/favicons`
-    property string domainName: url.includes("vertexaisearch") ? displayText : StringUtils.getDomain(url)
+    property string faviconDownloadPath: `${FileUtils.trimFileProtocol(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation).toString())}/sleex/media/favicons`
+    property string rawDomain: (url.includes("vertexaisearch") ? displayText : StringUtils.getDomain(url)).toLowerCase()
+    property string domainName: /^[a-z0-9.-]+$/.test(rawDomain) ? rawDomain : ""
     property string faviconUrl: `https://www.google.com/s2/favicons?domain=${domainName}&sz=32`
     property string fileName: `${domainName}.ico`
     property string faviconFilePath: `${faviconDownloadPath}/${fileName}`
@@ -24,17 +25,19 @@ IconImage {
     Process {
         id: faviconDownloadProcess
         running: false
-        command: ["bash", "-c", `[ -f ${faviconFilePath} ] || curl -s '${root.faviconUrl}' -o '${faviconFilePath}' -L`]
+        command: ["curl", "-sfL", "--skip-existing", "--remove-on-error", "--create-dirs", "-o", root.faviconFilePath, root.faviconUrl]
         onExited: (exitCode, exitStatus) => {
-            root.urlToLoad = root.faviconFilePath
+            if (exitCode === 0)
+                root.urlToLoad = `file://${root.faviconFilePath}`
         }
     }
 
     Component.onCompleted: {
-        faviconDownloadProcess.running = true
+        if (root.domainName !== "")
+            faviconDownloadProcess.running = true
     }
 
-    source: Qt.resolvedUrl(root.urlToLoad)
+    source: root.urlToLoad
     implicitSize: root.size
 
     layer.enabled: true
